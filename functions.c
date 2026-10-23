@@ -27,3 +27,27 @@ void display_LED(State current_state){
         printf("LED is OFF\n");
     }
 }
+
+int countdown_timer(int duration){
+    struct timespec start_time;
+    struct timespec now_time;
+    
+    int remaining_time = duration;
+    int get_start = clock_gettime(CLOCK_MONOTONIC, &start_time);
+    if (get_start != 0) {
+        perror("clock_gettime failed");
+        return -1; // Return an error code
+    }
+    while (remaining_time > 0) {
+        int get_now = clock_gettime(CLOCK_MONOTONIC, &now_time);
+        if (get_now != 0) {
+            perror("clock_gettime failed");
+            return -1; 
+        }
+        remaining_time = duration - (now_time.tv_sec - start_time.tv_sec);
+        printf("Remaining time: %02d: %02d\n", remaining_time/60, remaining_time%60);
+        sleep(1); // Sleep for 1 second
+    }
+    printf("Countdown complete!\n");
+    return 0; // Return success
+}

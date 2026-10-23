@@ -31,6 +31,7 @@ int main(){
 
     int time_seconds = minutes * 60 + seconds;
     remaining_time = time_seconds;
+    int duration = remaining_time; // Store the duration for countdown_timer
     printf("Timer set for %d minutes and %d seconds (%d seconds total).\n", minutes, seconds, time_seconds); //testing code 
 
     /*user input to control the timer to start RUNNING*/
@@ -52,11 +53,27 @@ int main(){
         printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");//testing code
         display_LED(current_state);
 
+        int countdown_result = countdown_timer(duration);
+
+        if(countdown_result == -1){
+        printf("Countdown timer encountered an error.\n");
+        return -1; // Exit the program with an error code
+        }
+
 
     }else{
         printf("Invalid command. Please enter 'START' to begin the timer.\n");
         return -1; // may change to allow user to re-enter command instead of exiting the program
     }
+
+ 
+    current_state = DONE;
+    printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");
+    display_LED(current_state);
+
+    current_state = IDLE;
+    printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");
+
 
     return 0;
 

@@ -7,8 +7,9 @@ int main(){
     State current_state = IDLE;
     int LED_state = 0; //0 for off, 1 for on
     int remaining_time = 0;
+    const char *state_names[] = {"IDLE", "RUNNING", "PAUSED", "DONE", "FAULT"};
 
-    printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");
+    printf("current state: %s\n", state_names[current_state]);
     display_LED(current_state);
     printf("remaining time: %d seconds\n", remaining_time);
 
@@ -50,7 +51,7 @@ int main(){
         }
 
         current_state = RUNNING;
-        printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");//testing code
+        printf("current state: %s\n", state_names[current_state]);
         display_LED(current_state);
 
         int countdown_result = countdown_timer(duration);
@@ -68,11 +69,11 @@ int main(){
 
  
     current_state = DONE;
-    printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");
+    printf("current state: %s\n", state_names[current_state]);
     display_LED(current_state);
 
     current_state = IDLE;
-    printf("current state: %s\n", current_state == IDLE ? "IDLE" : current_state == RUNNING ? "RUNNING" : current_state == PAUSED ? "PAUSED" : current_state == DONE ? "DONE" : "FAULT");
+    printf("current state: %s\n", state_names[current_state]);
 
 
     return 0;

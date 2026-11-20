@@ -15,12 +15,19 @@ typedef enum State {
     FAULT
 } State;
 
+typedef struct Controller{
+    State current_state;
+    int remaining_seconds;
+    int segment_duration;
+    struct timespec segment_start;
+} Controller;
+
 int input_validation(int MM, int SS);
 
 int is_led_on(State current_state);
 
 void display_LED(State current_state);
 
-int countdown_timer(int duration);
+int update_time(Controller *controlling);
 
 #endif

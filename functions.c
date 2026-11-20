@@ -28,26 +28,27 @@ void display_LED(State current_state){
     }
 }
 
-int countdown_timer(int duration){
-    struct timespec start_time;
+int update_time(Controller *controlling){
     struct timespec now_time;
-    
-    int remaining_time = duration;
-    int get_start = clock_gettime(CLOCK_MONOTONIC, &start_time);
-    if (get_start != 0) {
+    if(controlling->current_state != RUNNING){
+        return 0; // No update needed if not running
+    }
+    if(clock_gettime(CLOCK_MONOTONIC, &now_time) == -1){
         perror("clock_gettime failed");
-        return -1; // Return an error code
+        return -1; // Error occurred
     }
-    while (remaining_time > 0) {
-        int get_now = clock_gettime(CLOCK_MONOTONIC, &now_time);
-        if (get_now != 0) {
-            perror("clock_gettime failed");
-            return -1; 
-        }
-        remaining_time = duration - (now_time.tv_sec - start_time.tv_sec);
-        printf("Remaining time: %02d: %02d\n", remaining_time/60, remaining_time%60);
-        sleep(1); // Sleep for 1 second
+    time_t elapsed = now_time.tv_sec - controlling->segment_start.tv_sec;
+    if(now_time.tv_nsec < controlling->segment_start.tv_nsec){
+        elapsed--; // Adjust for nanosecond rollover
     }
-    printf("Countdown complete!\n");
+    if(elapsed >= controlling->segment_duration){
+        controlling->remaining_seconds = 0;
+        controlling->current_state = DONE;
+    }
+    else{
+        controlling->remaining_seconds = controlling->segment_duration - elapsed;
+        controlling->current_state = RUNNING;
+    }
+    
     return 0; // Return success
 }

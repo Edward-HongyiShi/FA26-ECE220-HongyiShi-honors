@@ -85,6 +85,7 @@ int main(){
                 timer_controller.remaining_seconds % 60);
         }
     }
+    printf("LED: OFF\n");
     return 0;
 
 }

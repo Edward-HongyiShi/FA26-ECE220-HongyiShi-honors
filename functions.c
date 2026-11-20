@@ -28,6 +28,8 @@ void display_LED(State current_state){
     }
 }
 
+/* Update_time: Updates the timer based on the current state and time 
+ * return 0 on successfully updating, -1 on error */
 int update_time(Controller *controlling){
     struct timespec now_time;
     if(controlling->current_state != RUNNING){

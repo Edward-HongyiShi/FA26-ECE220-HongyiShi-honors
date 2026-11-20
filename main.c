@@ -4,14 +4,18 @@
 
 
 int main(){
-    State current_state = IDLE;
-    int LED_state = 0; //0 for off, 1 for on
-    int remaining_time = 0;
+    Controller timer_controller = {    
+        .current_state = IDLE,
+        .remaining_seconds = 0,
+        .segment_duration = 0,
+        .segment_start = {0, 0}
+    };
+
     const char *state_names[] = {"IDLE", "RUNNING", "PAUSED", "DONE", "FAULT"};
 
-    printf("current state: %s\n", state_names[current_state]);
-    display_LED(current_state);
-    printf("remaining time: %d seconds\n", remaining_time);
+    printf("current state: %s\n", state_names[timer_controller.current_state]);
+    display_LED(timer_controller.current_state);
+    printf("remaining time: %d seconds\n", timer_controller.remaining_seconds);
 
     /*user input MM and SS values to set the timer*/
     int minutes, seconds;
@@ -23,7 +27,7 @@ int main(){
         printf("Invalid input format. Please enter two integers separated by a space.\n");
         return -1; // Exit the program with an error code
     }
-
+    
     validate = input_validation(minutes, seconds);
 
     if(validate == 0){
@@ -31,51 +35,56 @@ int main(){
     }
 
     int time_seconds = minutes * 60 + seconds;
-    remaining_time = time_seconds;
-    int duration = remaining_time; // Store the duration for countdown_timer
+    timer_controller.remaining_seconds = time_seconds;
+    int duration = timer_controller.remaining_seconds; // Store the duration for countdown_timer
     printf("Timer set for %d minutes and %d seconds (%d seconds total).\n", minutes, seconds, time_seconds); //testing code 
 
-    /*user input to control the timer to start RUNNING*/
-    char command[20];
-    printf("Enter a command:\n ");
-    scanf("%19s", command);
-    if(strcmp(command, "START") == 0){
-        printf("Starting the timer...\n");
-        if(current_state != IDLE){
-            printf("Timer starting failed. Please ensure the timer is in the IDLE state.\n");
-            return -1; 
+    char command[100];
+    int quit = 0;
+    printf("Enter commands to control the timer (START, PAUSE, RESUME, RESET, QUIT):\n");
+
+    while(quit == 0){
+        /*save state and remaining time for comparison at the end*/ 
+        State previous_state = timer_controller.current_state;
+        int previous_remaining = timer_controller.remaining_seconds;
+
+
+        /* wait for input and return every 100ms */
+        int ready = wait_for_command(); 
+
+        if (ready == -1){
+            printf("Error occured with terminal input.\n");
+            break; // Exit the loop on error
         }
-        if(remaining_time <= 0){
-            printf("Timer starting failed. Please set a valid time greater than 0 seconds.\n");
-            return -1; 
+        
+        /* if command is ready, call update_time for checking update conditions and updating the timer */
+        if(update_time(&timer_controller) == -1){
+            timer_controller.current_state = FAULT;
+        }
+        
+        /* if command is ready, read and process it */
+        if(ready == 1){
+            int input_result = read_command(command, sizeof(command));
+
+            if(input_result == 0){
+                break; // No command ready, exit the loop
+            }
+            if(input_result == 1){
+                quit = process_command(&timer_controller, command);
+            }
         }
 
-        current_state = RUNNING;
-        printf("current state: %s\n", state_names[current_state]);
-        display_LED(current_state);
-
-        int countdown_result = countdown_timer(duration);
-
-        if(countdown_result == -1){
-        printf("Countdown timer encountered an error.\n");
-        return -1; // Exit the program with an error code
+        /* if state or remaining time has changed, display the updated information */
+        if(previous_state != timer_controller.current_state ){
+            printf("current state: %s\n", state_names[timer_controller.current_state]);
+            display_LED(timer_controller.current_state);
         }
-
-
-    }else{
-        printf("Invalid command. Please enter 'START' to begin the timer.\n");
-        return -1; // may change to allow user to re-enter command instead of exiting the program
+        if(previous_remaining != timer_controller.remaining_seconds){
+            printf("remaining time: %02d:%02d\n", 
+                timer_controller.remaining_seconds / 60, 
+                timer_controller.remaining_seconds % 60);
+        }
     }
-
- 
-    current_state = DONE;
-    printf("current state: %s\n", state_names[current_state]);
-    display_LED(current_state);
-
-    current_state = IDLE;
-    printf("current state: %s\n", state_names[current_state]);
-
-
     return 0;
 
 }

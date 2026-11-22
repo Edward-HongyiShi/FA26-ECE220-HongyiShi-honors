@@ -32,7 +32,7 @@ int update_time(Controller *controlling);
 
 int wait_for_command(); // not built yet: return 1: command ready, 0: no command ready within 100ms, -1: error occurred
 
-int read_command(char *command, size_t command_size); // not built yet: return 1: command read successfully, 0: no command ready, -1: error occurred
+int read_command(char *command, int command_size); // not built yet: return 1: command read successfully, 0: no command ready, -1: error occurred
 
 // not built yet: return 1: command processed successfully, 0: not allowed at this state, -1: error occurred
 int start_countdown(Controller *controlling);

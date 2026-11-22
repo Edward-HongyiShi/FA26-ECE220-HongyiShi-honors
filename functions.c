@@ -1,5 +1,10 @@
 #include "functions.h"
+#include <string.h>
+#include <errno.h>
 
+
+/* input_validation: check whether the input values for minutes and seconds are valid 
+ * return 1 if valid, 0 if invalid */
 int input_validation(int MM, int SS){
     if(MM < 0 || MM > 99){
         printf("Invalid input for minutes. Please enter a value between 0 and 99.\n");
@@ -12,14 +17,17 @@ int input_validation(int MM, int SS){
     return 1; // Input is valid
 }
 
+/* is_led_on: Check if the LED should be on based on the current state
+ * return 1 if LED should be ON, 0 if LED should be OFF */
 int is_led_on(State current_state){
     if(current_state == RUNNING){
-        return 1; // LED is ON
+        return 1; // LED should be ON
     } else {
-        return 0; // LED is OFF
+        return 0; // LED should be OFF
     }
 }
 
+/* display_LED: Display the current state of the LED */
 void display_LED(State current_state){
     if(is_led_on(current_state)){
         printf("LED is ON\n");
@@ -54,3 +62,75 @@ int update_time(Controller *controlling){
     
     return 0; // Return success
 }
+
+/* wait_for_command: Waits for a command from the user
+ * return 1: command ready, 0: no command ready within 100ms, -1: error occurred */
+int wait_for_command(){
+    struct pollfd keyboard_poll = {
+        .fd = STDIN_FILENO,
+        .events = POLLIN,
+        .revents = 0
+    };
+    int ready = poll(&keyboard_poll, 1, 100); // Wait for 100ms
+
+    if(ready == -1){ // check poll failed
+        if(errno == EINTR){
+            return 0; // Interrupted by signal, no command ready
+        }
+        perror("poll failed");
+        return -1; // Error occurred
+    }
+
+    if(ready == 0){ 
+        return 0; // No command ready within 100ms
+    }
+
+    if(keyboard_poll.revents & POLLIN){ 
+        return 1; // Command is ready
+    }
+
+    if(keyboard_poll.revents & (POLLERR | POLLHUP | POLLNVAL)){
+        fprintf(stderr, "Terminal input error occurred.\n");
+        return -1; // Error occurred
+    }
+
+    return 0; // No command ready
+
+}
+
+/* read_command: Read a command from the user 
+ * return 1: A non-empty command was read; 0: Did not read a command; -1: Read error, empty command or command too long */
+ int read_command(char *command, int command_size){
+
+    if(fgets(command, command_size, stdin) == NULL){
+        if(ferror(stdin)){
+            perror("fgets failed");
+            return -1; // Error occurred while reading
+        }
+        return 0; // No command ready
+    }
+    // Remove newline character if present
+    size_t end = strcspn(command, "\n");
+    if(command[end] == '\n'){
+        command[end] = '\0'; // Replace newline with null terminator
+    }
+    else if(!feof(stdin)){
+        int ch;
+        while((ch = getchar()) != '\n' && ch != EOF){
+        }; // Clear the input buffer
+        command[0] = '\0'; // Completely clear the command if it was too long
+        printf("Command is too long.\n");
+        return -1;
+    }
+    if(command[0] == '\0'){
+        printf("Please enter a command.\n");
+        return -1; // No command ready
+    }
+
+    return 1; // Command read successfully
+}
+
+
+
+
+

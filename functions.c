@@ -131,6 +131,75 @@ int wait_for_command(){
 }
 
 
+/* process_command: Process a command from the user
+ * return 1: command processed is QUIT; 0: Other conditions; */
+int process_command(Controller *controlling, const char *command){
+    int result;
 
+    if(strcmp(command, "QUIT") == 0){
+        return 1; // User wants to exit
+    }
+    else if(strcmp(command, "START") == 0){
+        return start_counter(controlling);
+    }
+    else if(strcmp(command, "PAUSE") == 0){
+        return pause_counter(controlling);
+    }
+    else if(strcmp(command, "RESUME") == 0){
+        return resume_counter(controlling);
+    }
+    else if(strcmp(command, "RESET") == 0){
+        if(controlling->current_state == RUNNING || controlling->current_state == PAUSED || controlling->current_state == DONE){
+            reset_counter(controlling, controlling->segment_duration);
+        }else{
+            printf("RESET is only allowed in RUNNING, PAUSED, or DONE states.\n");
+            return 0; // Continue running
+        }
+    }
+    else{
+        printf("Unknown command.\n");
+        return 0; // Continue running
+    }
+
+    // check whether unallowed command is used or timing error occurs
+    // and give feedback to user
+    if(result == 0){
+        printf("Command is not allowed in the current state.\n");
+    }else if(result == -1){
+        controlling->current_state = FAULT;
+        printf("Timing error occured. Controller entered FAULT state.\n");
+    }
+
+    return 0; 
+}
+
+/* start_counter: Start the counter
+ * return 1: Counter started successfully; 0: Not allowed to start at current state; -1: get_time error occurred */
+int start_counter(Controller *controlling){
+    if(controlling->current_state != IDLE || controlling->remaining_seconds <= 0){
+        return 0; 
+    }
+    if(clock_gettime(CLOCK_MONOTONIC, &controlling->segment_start) == -1){
+        perror("clock_gettime failed");
+        return -1; 
+    }
+    controlling->segment_duration = controlling->remaining_seconds;
+    controlling->current_state = RUNNING;
+    return 1;
+}
+
+
+int pause_counter(Controller *controlling){
+
+}
+
+
+int resume_counter(Controller *controlling){
+
+}
+
+void reset_counter(Controller *controlling, int duration){
+
+}
 
 

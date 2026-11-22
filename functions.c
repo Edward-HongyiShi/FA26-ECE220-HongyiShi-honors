@@ -140,13 +140,13 @@ int process_command(Controller *controlling, const char *command){
         return 1; // User wants to exit
     }
     else if(strcmp(command, "START") == 0){
-        return start_counter(controlling);
+        result = start_counter(controlling);
     }
     else if(strcmp(command, "PAUSE") == 0){
-        return pause_counter(controlling);
+        result = pause_counter(controlling);
     }
     else if(strcmp(command, "RESUME") == 0){
-        return resume_counter(controlling);
+        result = resume_counter(controlling);
     }
     else if(strcmp(command, "RESET") == 0){
         if(controlling->current_state == RUNNING || controlling->current_state == PAUSED || controlling->current_state == DONE){
@@ -189,17 +189,45 @@ int start_counter(Controller *controlling){
 }
 
 
+/* pause_counter: Pause the counter
+ * return 1: Counter paused successfully; 0: Not allowed to pause at current state */
 int pause_counter(Controller *controlling){
-
+    if(controlling->current_state != RUNNING){
+        printf("PAUSE command is only allowed in RUNNING state.\n");
+        return 0; 
+    }
+    controlling->current_state = PAUSED;
+    return 1;
 }
 
 
+/* resume_counter: Resume the counter
+ * return 1: Counter resumed successfully; 0: Not allowed to resume at current state; -1: get_time error occurred */
 int resume_counter(Controller *controlling){
+    if(controlling->current_state != PAUSED){
+        printf("RESUME command is only allowed in PAUSED state.\n");
+        return 0; 
+    }
+    if(clock_gettime(CLOCK_MONOTONIC, &controlling->segment_start) == -1){
+        perror("clock_gettime failed");
+        controlling->current_state = FAULT;
+        return -1; 
+    }
+    controlling->segment_duration = controlling->remaining_seconds;
+    controlling->current_state = RUNNING;
+    return 1;
+
 
 }
 
+/* reset_counter: Reset the counter
+ * return: None */
 void reset_counter(Controller *controlling, int duration){
-
+    controlling->current_state = IDLE;
+    controlling->remaining_seconds = 0;
+    controlling->segment_duration = 0;
+    controlling->segment_start.tv_sec = 0;
+    controlling->segment_start.tv_nsec = 0;
 }
 
 

@@ -17,6 +17,7 @@ int input_validation(int MM, int SS){
     return 1; // Input is valid
 }
 
+
 /* is_led_on: Check if the LED should be on based on the current state
  * return 1 if LED should be ON, 0 if LED should be OFF */
 int is_led_on(State current_state){
@@ -149,12 +150,31 @@ int process_command(Controller *controlling, const char *command){
         result = resume_counter(controlling);
     }
     else if(strcmp(command, "RESET") == 0){
-        if(controlling->current_state == RUNNING || controlling->current_state == PAUSED || controlling->current_state == DONE){
+        if(controlling->current_state == FAULT || controlling->current_state == PAUSED || controlling->current_state == DONE){
             reset_counter(controlling, controlling->segment_duration);
         }else{
             printf("RESET is only allowed in RUNNING, PAUSED, or DONE states.\n");
             return 0; // Continue running
         }
+        return 0;
+    }
+    else if(strncmp(command, "SET ", 4) == 0){
+        int MM, SS;
+        if(controlling->current_state != IDLE){
+            printf("SET command is only allowed in IDLE state.\n");
+            return 0; // Continue running
+        }
+        if(2 != sscanf(command + 4, "%d %d", &MM, &SS)){
+            printf("Invalid SET command format. Use: SET MM SS\n");
+            return 0; // Continue running
+        }
+        if(!input_validation(MM, SS)){
+            printf("Invalid time values. Please enter minutes (0-99) and seconds (0-59).\n");
+            return 0;
+        }
+        controlling->remaining_seconds = MM * 60 + SS;
+        printf("Time set to %02d:%02d.\n", MM, SS);
+        return 0;
     }
     else{
         printf("Unknown command.\n");
@@ -177,6 +197,7 @@ int process_command(Controller *controlling, const char *command){
  * return 1: Counter started successfully; 0: Not allowed to start at current state; -1: get_time error occurred */
 int start_counter(Controller *controlling){
     if(controlling->current_state != IDLE || controlling->remaining_seconds <= 0){
+        printf("START command is only allowed in IDLE state with a positive remaining time.\n");
         return 0; 
     }
     if(clock_gettime(CLOCK_MONOTONIC, &controlling->segment_start) == -1){

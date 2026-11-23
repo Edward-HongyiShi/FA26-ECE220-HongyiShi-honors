@@ -17,31 +17,10 @@ int main(){
     display_LED(timer_controller.current_state);
     printf("remaining time: %d seconds\n", timer_controller.remaining_seconds);
 
-    /*user input MM and SS values to set the timer*/
-    int minutes, seconds;
-    int validate = 0;
-    printf("Enter minutes(MM) and seconds(SS) to set the timer (MM:SS): \n");
-    printf("You should enter as 'MM SS', where MM is between 0 and 99, and SS is between 0 and 59.\n");
-
-    if(2!= scanf("%d %d", &minutes, &seconds)){
-        printf("Invalid input format. Please enter two integers separated by a space.\n");
-        return -1; // Exit the program with an error code
-    }
-    
-    validate = input_validation(minutes, seconds);
-
-    if(validate == 0){
-        return -1; // Exit the program with an error code
-    }
-
-    int time_seconds = minutes * 60 + seconds;
-    timer_controller.remaining_seconds = time_seconds;
-    int duration = timer_controller.remaining_seconds; // Store the duration for countdown_timer
-    printf("Timer set for %d minutes and %d seconds (%d seconds total).\n", minutes, seconds, time_seconds); //testing code 
 
     char command[100];
     int quit = 0;
-    printf("Enter commands to control the timer (START, PAUSE, RESUME, RESET, QUIT):\n");
+    printf("Enter commands to control the timer (SET, START, PAUSE, RESUME, RESET, QUIT):\n");
 
     while(quit == 0){
         /*save state and remaining time for comparison at the end*/ 

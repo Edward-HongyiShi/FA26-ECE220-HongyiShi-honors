@@ -176,6 +176,17 @@ int process_command(Controller *controlling, const char *command){
         printf("Time set to %02d:%02d.\n", MM, SS);
         return 0;
     }
+    /* Test only command(not open to users):
+     * Simulate a FAULT state while running*/
+    else if(strcmp(command, "FAULTING") == 0){
+        if(controlling->current_state == RUNNING || controlling->current_state == PAUSED){
+            controlling->current_state = FAULT;
+            printf("Simulating fault state.\n");
+        }else{
+            printf("FAULT command is only allowed in RUNNING or PAUSED states.\n");
+        }
+        return 0; // Continue running
+    }
     else{
         printf("Unknown command.\n");
         return 0; // Continue running

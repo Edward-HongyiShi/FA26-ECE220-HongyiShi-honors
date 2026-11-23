@@ -30,14 +30,20 @@ void display_LED(State current_state);
 
 int update_time(Controller *controlling);
 
+void update_time_at(Controller *controlling, struct timespec *now_time);
+
 int wait_for_command(); 
 
 int read_command(char *command, int command_size); 
 
-// not built yet: return 1: command processed successfully, 0: not allowed at this state, -1: error occurred
 int start_counter(Controller *controlling);
+int start_counter_at(Controller *controlling, struct timespec *start_time);
+
 int pause_counter(Controller *controlling);
+
 int resume_counter(Controller *controlling);
+int resume_counter_at(Controller *controlling, struct timespec *now_time);
+
 
 void reset_counter(Controller *controlling, int duration);
 

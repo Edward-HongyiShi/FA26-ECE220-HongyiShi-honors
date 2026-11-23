@@ -48,8 +48,19 @@ int update_time(Controller *controlling){
         perror("clock_gettime failed");
         return -1; // Error occurred
     }
-    time_t elapsed = now_time.tv_sec - controlling->segment_start.tv_sec;
-    if(now_time.tv_nsec < controlling->segment_start.tv_nsec){
+
+    update_time_at(controlling, &now_time);
+    
+    return 0; // Return success
+}
+
+/* Update_time_at: Update the timer at a specific time */
+void update_time_at(Controller *controlling, struct timespec *now_time){
+    if(controlling->current_state != RUNNING){
+        return; // No update needed if not running
+    }
+    time_t elapsed = now_time->tv_sec - controlling->segment_start.tv_sec;
+    if(now_time->tv_nsec < controlling->segment_start.tv_nsec){
         elapsed--; // Adjust for nanosecond rollover
     }
     if(elapsed >= controlling->segment_duration){
@@ -60,8 +71,6 @@ int update_time(Controller *controlling){
         controlling->remaining_seconds = controlling->segment_duration - elapsed;
         controlling->current_state = RUNNING;
     }
-    
-    return 0; // Return success
 }
 
 /* wait_for_command: Waits for a command from the user
@@ -211,10 +220,25 @@ int start_counter(Controller *controlling){
         printf("START command is only allowed in IDLE state with a positive remaining time.\n");
         return 0; 
     }
-    if(clock_gettime(CLOCK_MONOTONIC, &controlling->segment_start) == -1){
+
+    struct timespec now_time;
+
+    if(clock_gettime(CLOCK_MONOTONIC, &now_time) == -1){
         perror("clock_gettime failed");
         return -1; 
     }
+
+    return start_counter_at(controlling, &now_time);
+}
+
+/* start_counter_at: Start the counter at a specific time
+ * return 1: Counter started successfully; 0: Not allowed to start at current state; -1: get_time error occurred */
+int start_counter_at(Controller *controlling, struct timespec *now_time){
+    if(controlling->current_state != IDLE || controlling->remaining_seconds <= 0){
+        printf("START command is only allowed in IDLE state with a positive remaining time.\n");
+        return 0; 
+    }
+    controlling->segment_start = *now_time;
     controlling->segment_duration = controlling->remaining_seconds;
     controlling->current_state = RUNNING;
     return 1;
@@ -236,20 +260,28 @@ int pause_counter(Controller *controlling){
 /* resume_counter: Resume the counter
  * return 1: Counter resumed successfully; 0: Not allowed to resume at current state; -1: get_time error occurred */
 int resume_counter(Controller *controlling){
-    if(controlling->current_state != PAUSED){
-        printf("RESUME command is only allowed in PAUSED state.\n");
+        if(controlling->current_state != PAUSED){
+            printf("RESUME command is only allowed in PAUSED state.\n");
         return 0; 
     }
-    if(clock_gettime(CLOCK_MONOTONIC, &controlling->segment_start) == -1){
+    struct timespec now_time;
+    if(clock_gettime(CLOCK_MONOTONIC, &now_time) == -1){
         perror("clock_gettime failed");
         controlling->current_state = FAULT;
         return -1; 
     }
+    return resume_counter_at(controlling, &now_time);
+}
+
+int resume_counter_at(Controller *controlling, struct timespec *now_time){
+    if(controlling->current_state != PAUSED){
+        printf("RESUME command is only allowed in PAUSED state.\n");
+        return 0; 
+    }
+    controlling->segment_start = *now_time;
     controlling->segment_duration = controlling->remaining_seconds;
     controlling->current_state = RUNNING;
     return 1;
-
-
 }
 
 /* reset_counter: Reset the counter

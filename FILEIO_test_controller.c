@@ -2,7 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAX_TICK_SECONDS 4999
+#define MAX_TICK_SECONDS 10000
+#define MAX_SINGLE_TICK 5999
 
 typedef struct{
     int passed;
@@ -94,8 +95,8 @@ void run_tests(FILE *input_file, FILE *report_file, Test_outcome *outcome){
             break;
         }
     }
-    if(ferror(input)){
-        fprintf(report, "SCRIPT ERROR: input read failed.\n");
+    if(ferror(input_file)){
+        fprintf(report_file, "SCRIPT ERROR: input read failed.\n");
         outcome->script_error++;
     }
 }
@@ -114,12 +115,12 @@ static int execute_test_line(const char *line, int line_number, Controller *cont
         return 0;
     }
     if(strcmp(operation, "TICK") == 0){
-        return execute_test_tick(line, line_number, &controlling, &test_now, report_file, outcome);
+        return execute_tick(line, line_number, controlling, test_now, report_file, outcome);
     }
-    if(strcmo(operation, "CHECK") == 0){
-        return execute_test_check(line, line_number, &controlling, &test_now, report_file, outcome);
+    if(strcmp(operation, "CHECK") == 0){
+        return execute_check(line, line_number, controlling, test_now, report_file, outcome);
     }
-    return process_command(&controlling, line, &test_now);
+    return process_command(controlling, line, test_now);
 
 }
 
@@ -129,14 +130,14 @@ static int execute_tick(const char *line, int line_number, Controller *controlli
     char extra;
     int seconds;
 
-    int count = ssanf(line, "%19s %d %c", operation, &seconds, &extra);
+    int count = sscanf(line, "%19s %d %c", operation, &seconds, &extra);
     if(count != 2){
-        fprintf(report, "Line %d: SCRIPT ERROR. Use TICK seconds.\n", line_number);
+        fprintf(report_file, "Line %d: SCRIPT ERROR. Use TICK seconds.\n", line_number);
         outcome->script_error++;
         return -1;
     }
     if(seconds < 0 || seconds > MAX_TICK_SECONDS){
-        fprintf(report, "Line %d: SCRIPT ERROR: TICK must be between 0 and %d secomds.\n", line_number, MAX_TICK_SECONDS);
+        fprintf(report_file, "Line %d: SCRIPT ERROR: TICK must be between 0 and %d secomds.\n", line_number, MAX_TICK_SECONDS);
         outcome->script_error++;
         return -1;
     }
@@ -158,14 +159,14 @@ static int execute_check(const char *line, int line_number, Controller *controll
     int count = sscanf(line, "%19s %19s %d %9s %c", operation, expected_state, &expected_seconds, expected_led, &extra);
 
     if(count != 4){
-        fprintf(report, "Line %d: SCRIPT ERROR: Use CHECK state seconds ON/OFF\n", line_number);
-        outcome->scropt_error++;
+        fprintf(report_file, "Line %d: SCRIPT ERROR: Use CHECK state seconds ON/OFF\n", line_number);
+        outcome->script_error++;
         return -1;
     }
 
     int valid_state;
     if(strcmp(expected_state, "IDLE") == 0 ||
-    strcmp(expected_state, "PAUSE") ==0 ||
+    strcmp(expected_state, "PAUSED") ==0 ||
     strcmp(expected_state, "RUNNING") == 0||
     strcmp(expected_state, "DONE") == 0 ||
     strcmp(expected_state, "FAULT") ==0){
@@ -175,20 +176,20 @@ static int execute_check(const char *line, int line_number, Controller *controll
     }
 
     int valid_led;
-    if(strcmp(expected_state, "ON") == 0 ||strcmp(expected_state, "OFF") == 0){
+    if(strcmp(expected_led, "ON") == 0 ||strcmp(expected_led, "OFF") == 0){
         valid_led = 1;
     }else{
         valid_led = 0;
     }
     
     int script_error;
-    if(valid_state == 0 || valid_led == 0 || expected_seconds < 0 ||expected_seconds > MAX_TICK_SECONDS){
-        fprintf(report, "Line %d: SCRIPT ERROR: Invalid CHECK commands.\n", line_number);
+    if(valid_state == 0 || valid_led == 0 || expected_seconds < 0 ||expected_seconds > MAX_SINGLE_TICK){
+        fprintf(report_file, "Line %d: SCRIPT ERROR: Invalid CHECK commands.\n", line_number);
         outcome->script_error++;
         return -1;
     }
 
-    const char *actual_state = state_name(controlling->current_state);
+    const char *actual_state = state_names(controlling->current_state);
 
     const char *actual_led;
     if(controlling->current_state == RUNNING){
@@ -198,7 +199,7 @@ static int execute_check(const char *line, int line_number, Controller *controll
     }
 
     int success;
-    if(strcmp(actual_state, expected_state) == 0 && controlling->remaining_seconds == 0 && strcmp(actual_led, expected_led) == 0){
+    if(strcmp(actual_state, expected_state) == 0 && controlling->remaining_seconds == expected_seconds && strcmp(actual_led, expected_led) == 0){
         success = 1;
     }else{
         success = 0;
@@ -209,9 +210,9 @@ static int execute_check(const char *line, int line_number, Controller *controll
     }else{
         outcome->failed++;
     }
-    fprintf(report, "Line %d: %s\n", line_number, success ? "PASS": "FAIL");
-    fprintf(report, "Expected: %s %d %s\n", expected_state, expected_seconds, expected_led);
-    fprintf(report, "Actual: %s %d %s\n", actual_state, controlling->remaining_seconds, actual_led);
+    fprintf(report_file, "Line %d: %s\n", line_number, success ? "PASS": "FAIL");
+    fprintf(report_file, "Expected: %s %d %s\n", expected_state, expected_seconds, expected_led);
+    fprintf(report_file, "Actual: %s %d %s\n", actual_state, controlling->remaining_seconds, actual_led);
 
     return 0;
 

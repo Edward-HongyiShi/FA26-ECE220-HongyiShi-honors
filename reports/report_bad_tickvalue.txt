@@ -1,0 +1,1 @@
+Line 1: SCRIPT ERROR: TICK must be between 0 and 10000 secomds.

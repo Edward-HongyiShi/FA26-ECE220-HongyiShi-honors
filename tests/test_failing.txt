@@ -1,0 +1,10 @@
+SET 00 05
+CHECK IDLE 5 OFF
+CHECK RUNNING 5 OFF
+CHECK IDLE 4 OFF
+CHECK IDLE 5 ON
+START
+TICK 5
+CHECK DONE 0 OFF
+#final results:
+#line 2 and line 8 should pass, line 3, 4, 5 should fail

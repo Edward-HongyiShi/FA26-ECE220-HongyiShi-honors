@@ -1,0 +1,1 @@
+Line 1: SCRIPT ERROR: Invalid CHECK commands.

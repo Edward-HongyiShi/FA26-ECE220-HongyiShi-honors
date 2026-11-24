@@ -1,0 +1,15 @@
+Line 2: PASS
+Expected: IDLE 5 OFF
+Actual: IDLE 5 OFF
+Line 3: FAIL
+Expected: RUNNING 5 OFF
+Actual: IDLE 5 OFF
+Line 4: FAIL
+Expected: IDLE 4 OFF
+Actual: IDLE 5 OFF
+Line 5: FAIL
+Expected: IDLE 5 ON
+Actual: IDLE 5 OFF
+Line 8: PASS
+Expected: DONE 0 OFF
+Actual: DONE 0 OFF

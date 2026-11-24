@@ -1,0 +1,21 @@
+Line 5: PASS
+Expected: FAULT 8 OFF
+Actual: FAULT 8 OFF
+Line 7: PASS
+Expected: FAULT 8 OFF
+Actual: FAULT 8 OFF
+Line 9: PASS
+Expected: FAULT 8 OFF
+Actual: FAULT 8 OFF
+Line 11: PASS
+Expected: FAULT 8 OFF
+Actual: FAULT 8 OFF
+Line 13: PASS
+Expected: IDLE 0 OFF
+Actual: IDLE 0 OFF
+Line 18: PASS
+Expected: FAULT 3 OFF
+Actual: FAULT 3 OFF
+Line 20: PASS
+Expected: IDLE 0 OFF
+Actual: IDLE 0 OFF

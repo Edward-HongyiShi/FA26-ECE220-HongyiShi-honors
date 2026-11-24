@@ -49,7 +49,7 @@ void reset_counter(Controller *controlling, int duration);
 
 int process_command(Controller *controlling, const char *command, struct timespec *test_time);
 
-static const char *state_names(State state);
+
 
 
 

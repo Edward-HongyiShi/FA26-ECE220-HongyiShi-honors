@@ -46,7 +46,7 @@ int main(){
             int input_result = read_command(command, sizeof(command));
 
             if(input_result == 0){
-                break; // No command ready, exit the loop
+                break; // End of input
             }
             if(input_result == 1){
                 quit = process_command(&timer_controller, command, NULL);
@@ -54,7 +54,7 @@ int main(){
         }
 
         /* if state or remaining time has changed, display the updated information */
-        if(previous_state != timer_controller.current_state ){
+        if(previous_state != timer_controller.current_state){
             printf("current state: %s\n", state_names[timer_controller.current_state]);
             display_LED(timer_controller.current_state);
         }

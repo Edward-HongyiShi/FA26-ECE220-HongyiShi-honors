@@ -125,13 +125,95 @@ static int execute_test_line(const char *line, int line_number, Controller *cont
 
 
 static int execute_tick(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome){
+    char operation[20];
+    char extra;
+    int seconds;
 
+    int count = ssanf(line, "%19s %d %c", operation, &seconds, &extra);
+    if(count != 2){
+        fprintf(report, "Line %d: SCRIPT ERROR. Use TICK seconds.\n", line_number);
+        outcome->script_error++;
+        return -1;
+    }
+    if(seconds < 0 || seconds > MAX_TICK_SECONDS){
+        fprintf(report, "Line %d: SCRIPT ERROR: TICK must be between 0 and %d secomds.\n", line_number, MAX_TICK_SECONDS);
+        outcome->script_error++;
+        return -1;
+    }
+    test_now->tv_sec = test_now->tv_sec + seconds;
+    update_time_at(controlling, test_now);
+
+    return 0;
 
 }
 
 
 static int execute_check(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome){
+    char operation[20];
+    char expected_state[20];
+    char expected_led[10];
+    char extra;
+    int expected_seconds;
 
+    int count = sscanf(line, "%19s %19s %d %9s %c", operation, expected_state, &expected_seconds, expected_led, &extra);
+
+    if(count != 4){
+        fprintf(report, "Line %d: SCRIPT ERROR: Use CHECK state seconds ON/OFF\n", line_number);
+        outcome->scropt_error++;
+        return -1;
+    }
+
+    int valid_state;
+    if(strcmp(expected_state, "IDLE") == 0 ||
+    strcmp(expected_state, "PAUSE") ==0 ||
+    strcmp(expected_state, "RUNNING") == 0||
+    strcmp(expected_state, "DONE") == 0 ||
+    strcmp(expected_state, "FAULT") ==0){
+        valid_state = 1;
+    }else{
+        valid_state = 0;
+    }
+
+    int valid_led;
+    if(strcmp(expected_state, "ON") == 0 ||strcmp(expected_state, "OFF") == 0){
+        valid_led = 1;
+    }else{
+        valid_led = 0;
+    }
     
+    int script_error;
+    if(valid_state == 0 || valid_led == 0 || expected_seconds < 0 ||expected_seconds > MAX_TICK_SECONDS){
+        fprintf(report, "Line %d: SCRIPT ERROR: Invalid CHECK commands.\n", line_number);
+        outcome->script_error++;
+        return -1;
+    }
+
+    const char *actual_state = state_name(controlling->current_state);
+
+    const char *actual_led;
+    if(controlling->current_state == RUNNING){
+        actual_led= "ON";
+    }else{
+        actual_led = "OFF";
+    }
+
+    int success;
+    if(strcmp(actual_state, expected_state) == 0 && controlling->remaining_seconds == 0 && strcmp(actual_led, expected_led) == 0){
+        success = 1;
+    }else{
+        success = 0;
+    }
+
+    if(success == 1){
+        outcome->passed++;
+    }else{
+        outcome->failed++;
+    }
+    fprintf(report, "Line %d: %s\n", line_number, success ? "PASS": "FAIL");
+    fprintf(report, "Expected: %s %d %s\n", expected_state, expected_seconds, expected_led);
+    fprintf(report, "Actual: %s %d %s\n", actual_state, controlling->remaining_seconds, actual_led);
+
+    return 0;
+
 }
 

@@ -143,20 +143,28 @@ int wait_for_command(){
 
 /* process_command: Process a command from the user
  * return 1: command processed is QUIT; 0: Other conditions; */
-int process_command(Controller *controlling, const char *command){
+int process_command(Controller *controlling, const char *command, struct timespec *test_time){
     int result;
 
     if(strcmp(command, "QUIT") == 0){
         return 1; // User wants to exit
     }
     else if(strcmp(command, "START") == 0){
-        result = start_counter(controlling);
+        if(test_time == NULL){
+            result = start_counter(controlling);
+        }else{
+            result = start_counter_at(controlling, test_time);
+        }
     }
     else if(strcmp(command, "PAUSE") == 0){
         result = pause_counter(controlling);
     }
     else if(strcmp(command, "RESUME") == 0){
-        result = resume_counter(controlling);
+        if(test_time == NULL){
+            result = resume_counter(controlling);
+        }else{
+            result = resume_counter_at(controlling, test_time);
+        }
     }
     else if(strcmp(command, "RESET") == 0){
         if(controlling->current_state == FAULT || controlling->current_state == PAUSED || controlling->current_state == DONE){

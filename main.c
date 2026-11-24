@@ -49,7 +49,7 @@ int main(){
                 break; // No command ready, exit the loop
             }
             if(input_result == 1){
-                quit = process_command(&timer_controller, command);
+                quit = process_command(&timer_controller, command, NULL);
             }
         }
 

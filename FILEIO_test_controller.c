@@ -66,6 +66,8 @@ int main(int argc, char *argv[])
     return 0;
 }
 
+/* run_tests: execute all tests in the input file and write results to the report file */
+
 void run_tests(FILE *input_file, FILE *report_file, Test_outcome *outcome){
     char line[256];
     int line_number = 0;
@@ -105,6 +107,7 @@ void run_tests(FILE *input_file, FILE *report_file, Test_outcome *outcome){
  * return 0: continue reading next time
  * return 1: QUIT is read
  * return -1: script error occured. Stop reading commands */
+
 static int execute_test_line(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome){
     char operation[20];
     // skip a blank new line
@@ -124,6 +127,10 @@ static int execute_test_line(const char *line, int line_number, Controller *cont
 
 }
 
+
+/* execute_tick: handle TICK command and update the timer accordingly by advancing the simulated time
+   return 0: command processed successfully
+   return -1: script error occured. INvalid command or tick value */
 
 static int execute_tick(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome){
     char operation[20];
@@ -148,6 +155,12 @@ static int execute_tick(const char *line, int line_number, Controller *controlli
 
 }
 
+
+/* execute_check: handle CHECK command and compare the timer controller's state, remaining seconds and LED status
+ * with expected values 
+ * Write PASS or FAIL to the report file and expected and actual values 
+ * return 0: command processed successfully
+ * return -1: script error occured. Invalid command or check value */
 
 static int execute_check(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome){
     char operation[20];

@@ -45,7 +45,7 @@ int resume_counter(Controller *controlling);
 int resume_counter_at(Controller *controlling, struct timespec *now_time);
 
 
-void reset_counter(Controller *controlling, int duration);
+void reset_counter(Controller *controlling);
 
 int process_command(Controller *controlling, const char *command, struct timespec *test_time);
 

@@ -168,7 +168,7 @@ int process_command(Controller *controlling, const char *command, struct timespe
     }
     else if(strcmp(command, "RESET") == 0){
         if(controlling->current_state == FAULT || controlling->current_state == PAUSED || controlling->current_state == DONE){
-            reset_counter(controlling, controlling->segment_duration);
+            reset_counter(controlling);
         }else{
             printf("RESET is only allowed in RUNNING, PAUSED, or DONE states.\n");
             return 0; // Continue running
@@ -294,7 +294,7 @@ int resume_counter_at(Controller *controlling, struct timespec *now_time){
 
 /* reset_counter: Reset the counter
  * return: None */
-void reset_counter(Controller *controlling, int duration){
+void reset_counter(Controller *controlling){
     controlling->current_state = IDLE;
     controlling->remaining_seconds = 0;
     controlling->segment_duration = 0;

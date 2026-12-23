@@ -19,7 +19,7 @@ static int execute_test_line(const char *line, int line_number, Controller *cont
 
 static int execute_tick(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome);
 
-static int execute_check(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome);
+static int execute_check(const char *line, int line_number, Controller *controlling, FILE *report_file, Test_outcome *outcome);
 
 
 static const char *state_names(State state){
@@ -121,7 +121,7 @@ static int execute_test_line(const char *line, int line_number, Controller *cont
         return execute_tick(line, line_number, controlling, test_now, report_file, outcome);
     }
     if(strcmp(operation, "CHECK") == 0){
-        return execute_check(line, line_number, controlling, test_now, report_file, outcome);
+        return execute_check(line, line_number, controlling, report_file, outcome);
     }
     return process_command(controlling, line, test_now);
 
@@ -162,7 +162,7 @@ static int execute_tick(const char *line, int line_number, Controller *controlli
  * return 0: command processed successfully
  * return -1: script error occured. Invalid command or check value */
 
-static int execute_check(const char *line, int line_number, Controller *controlling, struct timespec *test_now, FILE *report_file, Test_outcome *outcome){
+static int execute_check(const char *line, int line_number, Controller *controlling, FILE *report_file, Test_outcome *outcome){
     char operation[20];
     char expected_state[20];
     char expected_led[10];
@@ -195,7 +195,7 @@ static int execute_check(const char *line, int line_number, Controller *controll
         valid_led = 0;
     }
     
-    int script_error;
+    
     if(valid_state == 0 || valid_led == 0 || expected_seconds < 0 ||expected_seconds > MAX_SINGLE_TICK){
         fprintf(report_file, "Line %d: SCRIPT ERROR: Invalid CHECK commands.\n", line_number);
         outcome->script_error++;

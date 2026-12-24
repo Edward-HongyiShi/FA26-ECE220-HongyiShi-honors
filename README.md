@@ -36,33 +36,17 @@ The LED is represented in software: it is ON only in RUNNING and OFF in all othe
 
 ## State Machine
 
-State
+| State | Behavior | LED |
+| --- | --- | --- |
+| `IDLE` | Accept time settings and wait for START | OFF |
+| `RUNNING` | Update the countdown and enable the simulated LED | ON |
+| `PAUSED` | Preserve the remaining time | OFF |
+| `DONE` | Indicate countdown completion at zero | OFF |
+| `FAULT` | Stop timing and prevent operation until RESET | OFF |
 
-Behavior
+`RESET` is accepted in PAUSED, DONE, and FAULT. It clears the timer and returns to IDLE. A new duration must be set before restarting.
 
-IDLE
-
-Accept time settings and wait for START
-
-RUNNING
-
-Update the countdown and enable the simulated LED
-
-PAUSED
-
-Preserve the remaining time
-
-DONE
-
-Indicate countdown completion at zero
-
-FAULT
-
-Stop timing and prevent operation until RESET
-
-RESET is accepted in PAUSED, DONE, and FAULT. It clears the timer and returns to IDLE. A new duration must be set before restarting.
-
-QUIT exits the interactive program from any state.
+`QUIT` exits the interactive program from any state.
 
 ## State Transition Diagram
 
@@ -97,50 +81,30 @@ The first argument specifies the input script. The second specifies the output r
 
 The two programs must be compiled separately because each contains its own main() function.
 
-### Interactive Commands
+## Interactive Commands
 
 Commands are case-sensitive and are submitted by pressing Enter.
 
-Command
+| Command | Description | Allowed States |
+| --- | --- | --- |
+| `SET MM SS` | Set minutes and seconds | IDLE |
+| `START` | Start the countdown with a positive duration | IDLE |
+| `PAUSE` | Pause the countdown | RUNNING |
+| `RESUME` | Resume the countdown | PAUSED |
+| `RESET` | Clear the timer and return to IDLE | PAUSED, DONE, FAULT |
+| `QUIT` | Exit the simulator | All states |
+| `FAULTING` | Inject a simulated fault for testing | RUNNING, PAUSED |
 
-Description
+### Example Session
 
-SET MM SS
-
-Set minutes and seconds while in IDLE
-
-START
-
-Start from IDLE with a positive duration
-
-PAUSE
-
-Pause while RUNNING
-
-RESUME
-
-Continue from PAUSED
-
-RESET
-
-Clear the timer from PAUSED, DONE, or FAULT
-
-QUIT
-
-Exit the simulator
-
-FAULTING
-
-Inject a simulated fault in RUNNING or PAUSED; intended for testing
-
-Example session:
-
+```text
 SET 00 15
 START
 PAUSE
 RESUME
+```
 
-After countdown completion, enter RESET and set a new duration to begin another cycle.
+After countdown completion, enter `RESET` and set a new duration to begin another cycle.
 
 ## Demonstration
 
@@ -168,26 +132,20 @@ update_time_at()
 
 The normal timing functions supply real timestamps. The test runner supplies simulated timestamps. This allows both programs to use the same timing calculations and state-transition logic.
 
-### Automated Testing
+## Automated Testing
 
-Test scripts support ordinary controller commands plus two testing commands:
+Test scripts support ordinary controller commands plus two additional testing commands.
 
-Command
+| Command | Purpose | Example |
+| --- | --- | --- |
+| `TICK seconds` | Advance the simulated clock and update the controller | `TICK 2` |
+| `CHECK state seconds ON/OFF` | Compare the actual state, remaining seconds, and LED output with expected values | `CHECK RUNNING 3 ON` |
 
-Purpose
+Blank lines and lines beginning with `#` are ignored.
 
-TICK seconds
+### Example Test Script
 
-Advance the simulated clock and update the controller
-
-CHECK state seconds ON/OFF
-
-Compare the actual state, remaining seconds, and LED output with expected values
-
-Blank lines and lines beginning with # are ignored.
-
-Example:
-
+```text
 SET 00 05
 CHECK IDLE 5 OFF
 START
@@ -201,41 +159,43 @@ TICK 3
 CHECK DONE 0 OFF
 RESET
 CHECK IDLE 0 OFF
+```
 
 This script verifies that paused time does not reduce the countdown, resumed operation completes correctly, and RESET clears the controller.
 
 ### Report Format
 
+```text
 Line 5: PASS
 Expected: RUNNING 3 ON
 Actual:   RUNNING 3 ON
+```
 
 All three checked values must match for PASS. A mismatch records FAIL and testing continues. Invalid TICK or CHECK syntax records a script error and stops the script.
 
 Test cases cover:
 
-Normal operation and repeated countdown cycles.
+-Normal operation and repeated countdown cycles.
 
-Pause and resume behavior.
+-Pause and resume behavior.
 
-Countdown boundaries and advancement beyond completion.
+-Countdown boundaries and advancement beyond completion.
 
-Fault handling and recovery.
+-Fault handling and recovery.
 
-Intentional mismatches in expected values.
+-Intentional mismatches in expected values.
 
-Invalid test-script syntax.
+-Invalid test-script syntax.
 
-Intentional mismatches are expected to produce FAIL entries; detecting them verifies that the test runner can identify discrepancies.
+-Intentional mismatches are expected to produce FAIL entries; detecting them verifies that the test runner can identify discrepancies.
 
 See test scripts and generated reports for examples.
 
 ## Testing Results
-
 ![Testing Results](docs/test_results.png)
 
 ## Repository Structure
-
+```text
 .
 ├── main.c                       Interactive simulator
 ├── functions.c                  Shared controller and input functions
@@ -244,28 +204,29 @@ See test scripts and generated reports for examples.
 ├── tests/                       Test scripts
 ├── reports/                     Generated test reports
 └── docs/                        State diagram and project images
+```
 
 ## Limitations
 
-Pause/resume currently preserves time at whole-second precision. Fractional elapsed time before a pause is discarded, which can accumulate across repeated pauses.
+-Pause/resume currently preserves time at whole-second precision. Fractional elapsed time before a pause is discarded, which can accumulate across repeated pauses.
 
-Terminal input may visually overlap countdown output while typing.
+-Terminal input may visually overlap countdown output while typing.
 
-FAULTING simulates a fault rather than detecting physical hardware failure.
+-FAULTING simulates a fault rather than detecting physical hardware failure.
 
-Simulated-time tests verify functional behavior; they do not establish real-time scheduling guarantees or hardware correctness.
+-Simulated-time tests verify functional behavior; they do not establish real-time scheduling guarantees or hardware correctness.
 
-Unknown ordinary commands are reported by the command processor but are not currently counted as test-script errors.
+-Unknown ordinary commands are reported by the command processor but are not currently counted as test-script errors.
 
 ## Future Work
 
-Preserve fractional remaining time across pause/resume operations.
+-Preserve fractional remaining time across pause/resume operations.
 
-Extend automated tests to fractional-second boundaries and clock-error handling.
+-Extend automated tests to fractional-second boundaries and clock-error handling.
 
-Port the controller to a microcontroller using hardware timers, physical inputs, and GPIO-driven LEDs.
+-Port the controller to a microcontroller using hardware timers, physical inputs, and GPIO-driven LEDs.
 
-Improve the terminal display and command-input layout.
+-Improve the terminal display and command-input layout.
 
 ## References
 

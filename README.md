@@ -1,10 +1,10 @@
-Countdown Timer Controller Simulator
+# Countdown Timer Controller Simulator
 
 A C-based countdown timer controller simulator with a finite-state machine, interactive terminal control, and file-based automated testing.
 
 Originally developed as an individual honors project for UIUC ECE 220, this project explores how to organize and verify control logic relevant to embedded systems without physical hardware.
 
-Overview
+## Overview
 
 The controller manages a configurable countdown and a simulated LED. Users can set a duration, start the timer, pause and resume operation, and reset the controller after completion or a fault.
 
@@ -16,7 +16,7 @@ Test runner: reads command scripts, advances a simulated clock, and writes verif
 
 Both programs share the same controller logic.
 
-Features
+## Features
 
 Configurable duration from 00:00 to 99:59.
 
@@ -34,7 +34,7 @@ File-based tests with expected-versus-actual comparisons.
 
 The LED is represented in software: it is ON only in RUNNING and OFF in all other states.
 
-State Machine
+## State Machine
 
 State
 
@@ -69,25 +69,21 @@ QUIT exits the interactive program from any state.
 ![State Transition Diagram](docs/state_transition.png)
 
 
+## Build and Run
 
-Build and Run
+### Interactive Simulator
 
-Requirements
-
-Linux with POSIX timing and terminal interfaces
-
-GCC
-
-Interactive Simulator
-
+```bash
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L \
     -Wall -Wextra -g \
     main.c functions.c -o timer
 
 ./timer
+```
 
-File-Based Test Runner
+### File-Based Test Runner
 
+```bash
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L \
     -Wall -Wextra -g \
     FILEIO_test_controller.c functions.c -o testFIO
@@ -95,12 +91,13 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L \
 mkdir -p reports
 
 ./testFIO tests/pause_resume.txt reports/pause_resume_report.txt
+```
 
 The first argument specifies the input script. The second specifies the output report, which is created or overwritten. Use distinct input and output files.
 
 The two programs must be compiled separately because each contains its own main() function.
 
-Interactive Commands
+### Interactive Commands
 
 Commands are case-sensitive and are submitted by pressing Enter.
 
@@ -149,15 +146,15 @@ After countdown completion, enter RESET and set a new duration to begin another 
 
 ![Terminal Demonstration](docs/terminal_demo.png)
 
-Design
+## Design
 
-Modular Controller
+### Modular Controller
 
 Controller stores the current state, remaining seconds, and the timestamp and duration associated with the current running segment.
 
 Control operations are separated from terminal input and display code. Invalid operations preserve the current state.
 
-Real and Simulated Time
+### Real and Simulated Time
 
 The interactive program measures elapsed time using clock_gettime() with CLOCK_MONOTONIC. It uses poll() with a finite timeout to check for input while continuing to update the countdown.
 
@@ -171,7 +168,7 @@ update_time_at()
 
 The normal timing functions supply real timestamps. The test runner supplies simulated timestamps. This allows both programs to use the same timing calculations and state-transition logic.
 
-Automated Testing
+### Automated Testing
 
 Test scripts support ordinary controller commands plus two testing commands:
 
@@ -207,7 +204,7 @@ CHECK IDLE 0 OFF
 
 This script verifies that paused time does not reduce the countdown, resumed operation completes correctly, and RESET clears the controller.
 
-Report Format
+### Report Format
 
 Line 5: PASS
 Expected: RUNNING 3 ON
@@ -237,7 +234,7 @@ See test scripts and generated reports for examples.
 
 ![Testing Results](docs/test_results.png)
 
-Repository Structure
+## Repository Structure
 
 .
 ├── main.c                       Interactive simulator
@@ -248,7 +245,7 @@ Repository Structure
 ├── reports/                     Generated test reports
 └── docs/                        State diagram and project images
 
-Limitations
+## Limitations
 
 Pause/resume currently preserves time at whole-second precision. Fractional elapsed time before a pause is discarded, which can accumulate across repeated pauses.
 
@@ -260,7 +257,7 @@ Simulated-time tests verify functional behavior; they do not establish real-time
 
 Unknown ordinary commands are reported by the command processor but are not currently counted as test-script errors.
 
-Future Work
+## Future Work
 
 Preserve fractional remaining time across pause/resume operations.
 
@@ -270,7 +267,7 @@ Port the controller to a microcontroller using hardware timers, physical inputs,
 
 Improve the terminal display and command-input layout.
 
-References
+## References
 
 Linux man-pages: clock_gettime
 
